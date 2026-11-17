@@ -38,7 +38,7 @@ class Base extends \PHPUnit\Framework\TestCase
 	 * @param $type_expect=application/json the mime type desired
 	 * @return string body
 	 */
-	function assertValidResponse($res, $code_expect=200, $type_expect=null, $dump=null)
+	function assertValidResponse($res, ?int $code_expect=200, ?string $type_expect=null, ?string $dump=null)
 	{
 
 		// var_dump($this->testHandler->getRecords());
@@ -87,7 +87,7 @@ class Base extends \PHPUnit\Framework\TestCase
 
 	}
 
-	function assertValidAPIResponse($res, $code_expect=200) : array
+	function assertValidAPIResponse($res, int $code_expect=200) : array
 	{
 
 		$this->raw = json_encode($res, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
@@ -120,7 +120,7 @@ class Base extends \PHPUnit\Framework\TestCase
 	 * @param string password
 	 * @param string company_id
 	 */
-	protected function authViaSSO(string $username, string $password, string $company_id = null) {
+	protected function authViaSSO(string $username, string $password, ?string $company_id = null) {
 
 		$res = $this->httpClient->get('/auth/open');
 		$this->assertEquals(302, $res->getStatusCode());
