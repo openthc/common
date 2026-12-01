@@ -66,7 +66,12 @@ class Config
 		if ( ! empty(self::$data)) {
 			$ret = self::$data;
 			while ($key = array_shift($key_list)) {
-				$ret = $ret[$key];
+				if (isset($ret[$key])) {
+					$ret = $ret[$key];
+				} else {
+					$ret = '';
+					break;
+				}
 			}
 			return $ret;
 		}

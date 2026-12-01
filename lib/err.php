@@ -164,7 +164,11 @@ function _error_handler_trap_dump($ex, $etext=null, $efile=null, $eline=null, $e
 
 	$ret['_GET'] = $_GET;
 	$ret['_POST'] = $_POST;
-	$ret['_SESSION'] = $_SESSION;
+	if (isset($_SESSION)) {
+		$ret['_SESSION'] = $_SESSION;
+	} else {
+		$ret['_SESSION'] = null;
+	}
 	$ret['_SERVER'] = $_SERVER;
 	$ret['_ENV'] = $_ENV;
 
