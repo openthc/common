@@ -7,6 +7,7 @@
 
 namespace OpenTHC\Test;
 
+use Facebook\WebDriver\Remote\DesiredCapabilities;
 use Facebook\WebDriver\Remote\RemoteWebDriver;
 use Facebook\WebDriver\WebDriverBy;
 
@@ -27,69 +28,98 @@ class BaseBrowser extends Base {
 	{
 		parent::setUpBeforeClass();
 
-		$ob_combo_list = [
-			'Linux   | latest   | Chrome  | latest',
-			'Linux   | latest   | Firefox | latest',
-			// 'Windows | 11       | Chrome  | latest',
-			// 'Windows | 11       | Edge    | latest',
-			// 'Windows | 11       | Firefox | latest',
-			// 'Windows | 10       | Chrome  | latest',
-			// 'Windows | 10       | Edge    | latest',
-			// 'Windows | 10       | Firefox | latest',
-			// 'OS X    | Sonoma   | Chrome  | latest',
-			// 'OS X    | Sonoma   | Firefox | latest',
-			// 'OS X    | Sonoma   | Safari  | 17',
-			// 'OS X    | Ventura  | Chrome  | latest',  // SendKeys issue on Password ?
-			// 'OS X    | Ventura  | Firefox | latest',
-			// 'OS X    | Ventura  | Safari  | 16.5',
-			// 'OS X    | Monterey | Chrome  | latest',
-			// 'OS X    | Monterey | Firefox | latest',
-			// 'OS X    | Monterey | Safari  | 15.6',
-		];
-		$ob_combo_pick = $ob_combo_list[ array_rand($ob_combo_list) ];
-		$ob_combo_pick = preg_split('/\s+\|\s+/', $ob_combo_pick);
+		// Pick URL
+		$url = '';
+		if (empty($_ENV['OPENTHC_TEST_WEBDRIVER_URL'])) {
+			self::$wd = null;
+			return;
+		}
+		$url = $_ENV['OPENTHC_TEST_WEBDRIVER_URL']; // v1
 
-		// The names here are confusing
-		// The documentation is conflicting it seems?
-		// Or maybe the tooling automatically knows if W3C vs JSONWP protocol?
+		if (empty($_ENV['OPENTHC_TEST_WEBDRIVER_BROWSER'])) {
+			// return;
+		}
+
+		$b = $_ENV['OPENTHC_TEST_WEBDRIVER_BROWSER'];
+		$ob_combo_pick = preg_split('/\s+\|\s+/', $b);
+
+		// Base Options
 		$cfg = array(
 			// OS on BrowserStack
-			'os' => $ob_combo_pick[0], // 'Windows',
-			'os_version' => $ob_combo_pick[1],
-			// LambdaTest calls it "platform"
-			'platform' => $ob_combo_pick[0],
+			'os' => 'linux', //  $ob_combo_pick[0] ?? 'linux', // 'Windows',
+			// 'os_version' => $ob_combo_pick[1],
+			// 'platformName' => $ob_combo_pick[0],
 			// Both call it this
-			'browser' => $ob_combo_pick[2],
-			// 'browserName' => $ob_combo_pick[2],
-			'browserVersion' => $ob_combo_pick[3],
+			// 'browser' => $ob_combo_pick[2], // v0
+			'browserName' => 'chrome', // $ob_combo_pick[2], // v1
+			'browserVersion' => 'latest', //  $ob_combo_pick[3],  // v1
 			// 'project' => '', // Valid, Preferred if both present
 			// 'projectName' => '', // Valid
 			// 'build' => '',
 			// 'buildName' => '',
 			// 'sessionName' => sprintf('B2B %d', getmypid()),
-			'idleTimeout' => 30,
-			// 'browserstack.console' => 'verbose',
-			// 'browserstack.debug' => true,
+			// 'idleTimeout' => 16,
+			// Selenium Grid Specific Options
+			// 'se:name' => 'Something',
+			// 'se:recordVideo' => true,
+			// 'se:screenResolution' => '1920x1080',
+			// 'se:timeZone' => 'America/New_York',
+			// 'se:applicationName' => 'Custom App Name',
+			// 'se:*' => 'Custom Field Could Be Here',
+			// 'bstack:options' => [],
+			// 'browserstack.console' => 'verbose', // @deprecated
+			// 'browserstack.debug' => true,  // @deprecated
 			// 'LT:Options' => [],
+			// 'sauce:options' => [],
+			'goog:chromeOptions' => [ 'args' => [
+				'--window-size=1920,1080',
+			]],
+			// 'moz:firefoxOptions' => [ 'args' => [] ]
+			// 'ms:edgeOptions' => [ 'args' => [] ],
 		);
+
+		$chk = getenv('OPENTHC_TEST_WEBDRIVER_URL');
+		if (preg_match('/browserstack/', $chk)) {
+			$cfg['bstack:options'] = [
+				'os' => 'linux',
+				'osVersion' => 'latest',
+				// 'projectName' => '',
+				// 'buildName' => '',
+				// 'sessionName' => '',
+			];
+		} elseif (preg_match('/lambdatest/', $chk)) {
+			$cfg['platformName'] = 'linux';
+			$cfg['LT:options'] = [
+				// 'username'    => getenv('LT_USERNAME'),
+				// 'accessKey'   => getenv('LT_ACCESS_KEY'),
+				// 'project'     => 'My PHP Test Suite',
+				// 'build'       => 'Build ' . date('Y-m-d'),
+				// 'name'        => 'Automated Test',
+				'w3c' => true,
+				// 'visual'      => true, // Optional: step-by-step screenshots
+				// 'video'       => true, // Optional: video recording
+				// 'tunnel'      => false, // Set true if using LambdaTest Tunnel for localho
+			];
+		} else {
+			$cfg['goog:chromeOptions']['args'] = [
+				// '--headless=new',
+				// Use /tmp not /dev/shm, I think this is needed for Selenium to not run out of RAM and die with exit code 137
+				'--disable-dev-shm-usage',
+				'--disable-gpu',
+				'--disable-notifications',
+				'--enable-logging', // Enable Chrome browser-level debug logging (saved in Chrome's user data dir)
+				'--no-sandbox',
+				// '--v=1',  // Verbosity
+				'--window-size=1920,1080',
+			];
+		}
+
 		$cfg = array_merge($cfg, self::$cfg);
 
-		// Pick URL
-		$url = '';
-		if ( ! empty($_ENV['OPENTHC_TEST_WEBDRIVER_URL'])) {
-			$url = $_ENV['OPENTHC_TEST_WEBDRIVER_URL']; // v1
-		} elseif (defined('OPENTHC_TEST_WEBDRIVER_URL')) {
-			$url = OPENTHC_TEST_WEBDRIVER_URL; // v0
-		} elseif ( ! empty(getenv('OPENTHC_TEST_WEBDRIVER_URL'))) {
-			$url = getenv('OPENTHC_TEST_WEBDRIVER_URL');
-		}
+		self::$wd = RemoteWebDriver::create($url, $cfg);
 
-		if (empty($url)) {
-			self::$wd = null;
-		} else {
-			self::$wd = RemoteWebDriver::create( $url, $cfg);
-			// self::$wd->manage()->window()->maximize();
-		}
+		// Selenium Only?
+		// self::$wd->manage()->window()->maximize();
 
 	}
 
@@ -116,7 +146,7 @@ class BaseBrowser extends Base {
 			$sid = self::$wd->getSessionId();
 			$sim = sprintf('int=%d; msg=%s', self::$stat_int, self::$stat_msg);
 
-			// echo "\nDONE SESSION ID: {$sid}; stat:{$sim}\n";
+			echo "\nDONE SESSION ID: {$sid}; stat:{$sim}\n";
 
 			$chk = getenv('OPENTHC_TEST_WEBDRIVER_URL');
 			if (preg_match('/browserstack/', $chk)) {
