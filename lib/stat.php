@@ -13,7 +13,7 @@ function _stat_send($d)
 
 	if (empty($s)) {
 
-		$url = \OpenTHC\Config::get('statsd/url');
+		$url = \OpenTHC\Config::get('statsd/origin');
 		if (empty($url)) {
 			$url = [
 				'host' => '127.0.0.1',
