@@ -41,4 +41,10 @@ class Response extends \GuzzleHttp\Psr7\Response
 
 	}
 
+	function withRedirect($path, $code=302)
+	{
+		$RES = new \GuzzleHttp\Psr7\Response($code);
+		return $RES->withHeader('Location', $path);
+	}
+
 }
